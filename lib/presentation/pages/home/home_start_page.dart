@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
-import '../catalog/catalog_page.dart' show CatalogPage, Product;
+import '../catalog/catalog_page.dart';
+import '../../../domain/entities/product.dart';
 import '../catalog/product_detail_page.dart';
+import '../../../data/datasources/local_products.dart';
 
 class HomeStartPage extends StatefulWidget {
   const HomeStartPage({super.key});
@@ -13,41 +15,10 @@ class HomeStartPage extends StatefulWidget {
 class _HomeStartPageState extends State<HomeStartPage> {
   final PageController _pageController = PageController(viewportFraction: 0.9);
   int _currentPage = 0;
+  List<Product> get _newProducts => LocalProducts.products;
 
   // “Lo nuevo” — estos productos se usarán también en el carrusel
-  final List<_HomeProduct> _newProducts = const [
-    _HomeProduct(
-      name: 'Bohio',
-      price: 129000,
-      imagePath: 'assets/images/products/bohio.jpeg',
-      category: 'Sets',
-      description:
-          'Set que incluye vestido de baño y pareo, ideal para días soleados en la playa.',
-    ),
-    _HomeProduct(
-      name: 'Enterizo negro',
-      price: 169000,
-      imagePath: 'assets/images/products/enterizo_negro.jpeg',
-      category: 'Enterizos',
-      description:
-          'Enterizo negro elegante, perfecto para eventos de noche. Ajuste favorecedor y caída fluida.',
-    ),
-    _HomeProduct(
-      name: 'Set negro',
-      price: 149000,
-      imagePath: 'assets/images/products/setnegro.jpeg',
-      category: 'Sets',
-      description: 'Set negro corto, ideal para ocasiones especiales.',
-    ),
-    _HomeProduct(
-      name: 'Vestido blanco',
-      price: 139900,
-      imagePath: 'assets/images/products/vestido_blanco.jpeg',
-      category: 'Vestidos cortos',
-      description:
-          'Vestido corto, ideal para cualquier outfit y brinda versatilidad.',
-    ),
-  ];
+ 
 
   @override
   void dispose() {
@@ -116,16 +87,8 @@ class _HomeStartPageState extends State<HomeStartPage> {
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => ProductDetailPage(
-                              product: Product(
-                                name: p.name,
-                                category: p.category,
-                                price: p.price,
-                                description: p.description,
-                                sizes: const ['S', 'M', 'L'],
-                                colors: const [Colors.white, Colors.black],
-                                imagePath: p.imagePath,
-                              ),
-                              initialIsFavorite: false,
+                              product: p,
+                              
                             ),
                           ),
                         );
@@ -258,48 +221,23 @@ class _HomeStartPageState extends State<HomeStartPage> {
   }
 }
 
-// ---------------- MODELO SIMPLE PARA HOME ----------------
-class _HomeProduct {
-  final String name;
-  final int price;
-  final String imagePath;
-  final String category;
-  final String description;
 
-  const _HomeProduct({
-    required this.name,
-    required this.price,
-    required this.imagePath,
-    required this.category,
-    required this.description,
-  });
-}
 
 // ---------------- CARD DE LO NUEVO ----------------
 class _NewProductCard extends StatelessWidget {
-  final _HomeProduct product;
+  final Product product;
 
   const _NewProductCard({required this.product});
 
   @override
   Widget build(BuildContext context) {
-    final catalogProduct = Product(
-      name: product.name,
-      category: product.category,
-      price: product.price,
-      description: product.description,
-      sizes: const ['S', 'M', 'L'],
-      colors: const [Colors.white, Colors.black],
-      imagePath: product.imagePath,
-    );
 
     return InkWell(
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => ProductDetailPage(
-              product: catalogProduct,
-              initialIsFavorite: false,
+              product: product,
             ),
           ),
         );

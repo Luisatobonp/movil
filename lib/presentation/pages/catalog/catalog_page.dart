@@ -4,26 +4,9 @@ import '../cart/cart_page.dart';
 import '../cart/cart_controller.dart';
 import '../favorites/favorites_controller.dart';
 import 'product_detail_page.dart';
+import '../../../domain/entities/product.dart';
+import '../../../data/datasources/local_products.dart';
 
-class Product {
-  final String name;
-  final String category; // Sets, Enterizos, Vestidos largos, Vestidos cortos
-  final int price;
-  final String description;
-  final List<String> sizes;
-  final List<Color> colors;
-  final String imagePath;
-
-  const Product({
-    required this.name,
-    required this.category,
-    required this.price,
-    required this.description,
-    required this.sizes,
-    required this.colors,
-    required this.imagePath,
-  });
-}
 
 class CatalogPage extends StatefulWidget {
   final String? initialCategory; // filtro inicial opcional
@@ -46,58 +29,7 @@ class _CatalogPageState extends State<CatalogPage> {
   ];
 
   // Productos
-  final List<Product> _products = const [
-    Product(
-      name: 'Set playa blanco',
-      category: 'Sets',
-      price: 129000,
-      description:
-          'Set que incluye vestido de baño y pareo, ideal para días soleados en la playa.',
-      sizes: ['XS', 'S', 'M', 'L'],
-      colors: [
-        Colors.white,
-        Colors.black,
-      ],
-      imagePath: 'assets/images/products/setplaya.jpeg',
-    ),
-    Product(
-      name: 'Enterizo negro',
-      category: 'Enterizos',
-      price: 169000,
-      description:
-          'Enterizo negro elegante, perfecto para eventos de noche. Ajuste favorecedor y caída fluida.',
-      sizes: ['S', 'M', 'L', 'XL'],
-      colors: [
-        Colors.black,
-      ],
-      imagePath: 'assets/images/products/enterizo_negro.jpeg',
-    ),
-    Product(
-      name: 'Set negro',
-      category: 'Sets',
-      price: 149000,
-      description: 'Set negro corto, ideal para ocasiones especiales',
-      sizes: ['XS', 'S', 'M', 'L'],
-      colors: [
-        Colors.black,
-        Colors.white,
-      ],
-      imagePath: 'assets/images/products/setnegro.jpeg',
-    ),
-    Product(
-      name: 'Vestido blanco',
-      category: 'Vestidos cortos', // vestido corto
-      price: 139900,
-      description:
-          'Vestido corto, ideal para cualquier outfit y brinda versatilidad',
-      sizes: ['S', 'M', 'L'],
-      colors: [
-        Colors.white,
-        Colors.redAccent,
-      ],
-      imagePath: 'assets/images/products/vestido_blanco.jpeg',
-    ),
-  ];
+  List<Product> get _products => LocalProducts.products;
 
   String _selectedCategory = allFilter;
 
@@ -232,7 +164,7 @@ class _CatalogPageState extends State<CatalogPage> {
                     ),
                     itemBuilder: (context, index) {
                       final product = _filteredProducts[index];
-                      final isFavorite = favs.isFavorite(product.name);
+                      final isFavorite = favs.isFavorite(product.id);
 
                       // 👉 función reutilizable para navegar al detalle
                       void openDetail() {
@@ -240,22 +172,8 @@ class _CatalogPageState extends State<CatalogPage> {
                           context,
                           MaterialPageRoute(
                             builder: (_) => ProductDetailPage(
-                              product: product,
-                              initialIsFavorite: isFavorite,
-                              onFavoriteChanged: (value) {
-                                FavoritesController.instance.setFavorite(
-                                  isFavoriteFlag: value,
-                                  name: product.name,
-                                  category: product.category,
-                                  price: product.price,
-                                  description: product.description,
-                                  sizes: product.sizes,
-                                  colors: product.colors,
-                                  imagePath: product.imagePath,
-                                );
-                                setState(() {});
-                              },
-                            ),
+                              product: product, 
+                            )
                           ),
                         );
                       }
@@ -267,6 +185,7 @@ class _CatalogPageState extends State<CatalogPage> {
                           isFavorite: isFavorite,
                           onFavoriteToggle: () {
                             FavoritesController.instance.toggleFavorite(
+                              id: product.id,
                               name: product.name,
                               category: product.category,
                               price: product.price,

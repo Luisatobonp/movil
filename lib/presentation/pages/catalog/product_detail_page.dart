@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
-import 'catalog_page.dart'; // usa la clase Product
+import '../../../domain/entities/product.dart';
 import '../cart/cart_controller.dart';
 import '../cart/cart_page.dart'; // 👈 necesario para navegar al carrito
 import '../favorites/favorites_controller.dart';
@@ -8,14 +8,10 @@ import '../favorites/favorites_page.dart';
 
 class ProductDetailPage extends StatefulWidget {
   final Product product;
-  final bool initialIsFavorite;
-  final ValueChanged<bool>? onFavoriteChanged;
 
   const ProductDetailPage({
     super.key,
     required this.product,
-    this.initialIsFavorite = false,
-    this.onFavoriteChanged,
   });
 
   @override
@@ -26,65 +22,76 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   String? _selectedSize;
   Color? _selectedColor;
   int _quantity = 1;
-  late bool _isFavorite;
+  
 
   @override
-  void initState() {
-    super.initState();
-    _isFavorite = widget.initialIsFavorite ||
-        FavoritesController.instance.isFavorite(widget.product.name);
+void initState() {
+  super.initState();
 
-    if (widget.product.sizes.isNotEmpty) {
-      _selectedSize = widget.product.sizes.first;
-    }
-    if (widget.product.colors.isNotEmpty) {
-      _selectedColor = widget.product.colors.first;
-    }
+  if (widget.product.sizes.isNotEmpty) {
+    _selectedSize = widget.product.sizes.first;
   }
+  if (widget.product.colors.isNotEmpty) {
+    _selectedColor = widget.product.colors.first;
+  }
+}
 
   void _toggleFavorite() {
-    setState(() {
-      _isFavorite = !_isFavorite;
-    });
+  final product = widget.product;
 
-    FavoritesController.instance.setFavorite(
-      isFavoriteFlag: _isFavorite,
-      name: widget.product.name,
-      category: widget.product.category,
-      price: widget.product.price,
-      description: widget.product.description,
-      sizes: widget.product.sizes,
-      colors: widget.product.colors,
-      imagePath: widget.product.imagePath,
-    );
+  FavoritesController.instance.toggleFavorite(
+    id: product.id,
+    name: product.name,
+    category: product.category,
+    price: product.price,
+    description: product.description,
+    sizes: product.sizes,
+    colors: product.colors,
+    imagePath: product.imagePath,
+  );
 
-    widget.onFavoriteChanged?.call(_isFavorite);
+  final isFavoriteNow =
+      FavoritesController.instance.isFavorite(product.id);
 
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          _isFavorite
-              ? 'Producto agregado a favoritos'
-              : 'Producto eliminado de favoritos',
-        ),
-        duration: const Duration(seconds: 2),
-        action: _isFavorite
-            ? SnackBarAction(
-                label: 'Ver favoritos',
-                textColor: AppColors.primary,
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const FavoritesPage(),
-                    ),
-                  );
-                },
-              )
-            : null,
-      ),
-    );
+  setState(() {});
+
+  final messenger = ScaffoldMessenger.of(context);
+
+messenger.clearSnackBars();
+
+messenger.showSnackBar(
+  SnackBar(
+    behavior: SnackBarBehavior.floating,
+    duration: const Duration(seconds: 2),
+    content: Text(
+      isFavoriteNow
+          ? 'Producto agregado a favoritos'
+          : 'Producto eliminado de favoritos',
+    ),
+    action: isFavoriteNow
+        ? SnackBarAction(
+            label: 'Ver',
+            textColor: AppColors.primary,
+            onPressed: () {
+              messenger.clearSnackBars();
+
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const FavoritesPage(),
+                ),
+              );
+            },
+          )
+        : null,
+  ),
+);
+
+Future.delayed(const Duration(seconds: 2), () {
+  if (mounted) {
+    messenger.clearSnackBars();
   }
+});
+}
 
   void _incrementQty() {
     setState(() {
@@ -115,29 +122,43 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       quantity: _quantity,
     );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Producto añadido al carrito'),
-        duration: const Duration(seconds: 3),
-        action: SnackBarAction(
-          label: 'Ir al carrito',
-          textColor: AppColors.primary,
-          onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const CartPage(),
-              ),
-            );
-          },
-        ),
-      ),
-    );
+    final messenger = ScaffoldMessenger.of(context);
+
+messenger.clearSnackBars();
+
+messenger.showSnackBar(
+  SnackBar(
+    behavior: SnackBarBehavior.floating,
+    duration: const Duration(seconds: 2),
+    content: const Text('Producto añadido al carrito'),
+    action: SnackBarAction(
+      label: 'Ver',
+      textColor: AppColors.primary,
+      onPressed: () {
+        messenger.clearSnackBars();
+
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const CartPage(),
+          ),
+        );
+      },
+    ),
+  ),
+);
+
+Future.delayed(const Duration(seconds: 2), () {
+  if (mounted) {
+    messenger.clearSnackBars();
+  }
+});
   }
   // ⭐⭐⭐ FIN AJUSTE ⭐⭐⭐
 
   @override
-  Widget build(BuildContext context) {
-    final product = widget.product;
+Widget build(BuildContext context) {
+  final product = widget.product;
+  final isFavorite = FavoritesController.instance.isFavorite(product.id);
 
     return Scaffold(
       appBar: AppBar(
@@ -185,10 +206,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
-                              _isFavorite
-                                  ? Icons.favorite
-                                  : Icons.favorite_border,
-                              color: _isFavorite ? Colors.red : Colors.black,
+                              isFavorite ? Icons.favorite : Icons.favorite_border,
+                              color: isFavorite ? Colors.red : Colors.black,
                               size: 22,
                             ),
                           ),

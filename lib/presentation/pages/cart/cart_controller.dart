@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // 👈 NUEVO
-import '../catalog/catalog_page.dart'; // Product
+import '../../../domain/entities/product.dart';
+import 'dart:convert';
+
 
 class CartItem {
   final Product product;
@@ -16,18 +18,57 @@ class CartItem {
   });
 
   int get total => product.price * quantity;
+  Map<String, dynamic> toJson() {
+  return {
+    'product': {
+      'id': product.id,
+      'name': product.name,
+      'category': product.category,
+      'price': product.price,
+      'description': product.description,
+      'sizes': product.sizes,
+      'colors': product.colors.map((c) => c.value).toList(),
+      'imagePath': product.imagePath,
+    },
+    'size': size,
+    'color': color.value,
+    'quantity': quantity,
+  };
+}
+
+factory CartItem.fromJson(Map<String, dynamic> json) {
+  final productJson = json['product'];
+
+  return CartItem(
+    product: Product(
+      id: productJson['id'],
+      name: productJson['name'],
+      category: productJson['category'],
+      price: productJson['price'],
+      description: productJson['description'],
+      sizes: List<String>.from(productJson['sizes']),
+      colors: List<int>.from(productJson['colors'])
+          .map((value) => Color(value))
+          .toList(),
+      imagePath: productJson['imagePath'],
+    ),
+    size: json['size'],
+    color: Color(json['color']),
+    quantity: json['quantity'],
+  );
+}
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     return other is CartItem &&
-        other.product.name == product.name &&
-        other.size == size &&
-        other.color.value == color.value;
+    other.product.id == product.id &&
+    other.size == size &&
+    other.color.value == color.value;
   }
 
   @override
-  int get hashCode => Object.hash(product.name, size, color.value);
+  int get hashCode => Object.hash(product.id, size, color.value);
 }
 
 // Información de envío
@@ -66,6 +107,8 @@ class ShippingInfo {
 class CartController {
   CartController._private();
   static final CartController instance = CartController._private();
+
+  static const String _cartStorageKey = 'cart_items';
 
   /// Lista reactiva de items en el carrito
   final ValueNotifier<List<CartItem>> itemsNotifier =
@@ -106,9 +149,9 @@ class CartController {
 
     // Si ya existe misma prenda + talla + color, solo sumamos cantidad
     final index = items.indexWhere((item) =>
-        item.product.name == product.name &&
-        item.size == size &&
-        item.color.value == color.value);
+    item.product.id == product.id &&
+    item.size == size &&
+    item.color.value == color.value);
 
     if (index >= 0) {
       items[index].quantity += quantity;
@@ -124,6 +167,7 @@ class CartController {
     }
 
     itemsNotifier.value = items;
+    _saveCart();
   }
 
   void incrementQuantity(CartItem item) {
@@ -132,6 +176,7 @@ class CartController {
     if (index >= 0) {
       items[index].quantity++;
       itemsNotifier.value = items;
+      _saveCart();
     }
   }
 
@@ -145,6 +190,7 @@ class CartController {
         items.removeAt(index);
       }
       itemsNotifier.value = items;
+      _saveCart();
     }
   }
 
@@ -152,11 +198,13 @@ class CartController {
     final items = List<CartItem>.from(itemsNotifier.value);
     items.remove(item);
     itemsNotifier.value = items;
+    _saveCart();
   }
 
   void clear() {
-    itemsNotifier.value = [];
-  }
+  itemsNotifier.value = [];
+  _saveCart();
+}
 
   void updateShipping(ShippingInfo info) {
     shippingNotifier.value = info;
@@ -175,6 +223,26 @@ class CartController {
       phone: userPhone ?? current.phone,
     );
   }
+  Future<void> _saveCart() async {
+  final prefs = await SharedPreferences.getInstance();
+
+  final data = itemsNotifier.value
+      .map((item) => jsonEncode(item.toJson()))
+      .toList();
+
+  await prefs.setStringList(_cartStorageKey, data);
+}
+Future<void> loadCart() async {
+  final prefs = await SharedPreferences.getInstance();
+
+  final raw = prefs.getStringList(_cartStorageKey) ?? [];
+
+  final items = raw
+      .map((item) => CartItem.fromJson(jsonDecode(item)))
+      .toList();
+
+  itemsNotifier.value = items;
+}
 }
 
 

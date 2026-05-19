@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import 'favorites_controller.dart';
-import '../catalog/catalog_page.dart';
+import '../../../domain/entities/product.dart';
 import '../catalog/product_detail_page.dart';
 
 class FavoritesPage extends StatelessWidget {
@@ -20,62 +20,53 @@ class FavoritesPage extends StatelessWidget {
         title: const Text('Mis favoritos'),
       ),
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: ValueListenableBuilder<List<FavoriteItem>>(
-                valueListenable: favs.favoritesNotifier,
-                builder: (context, items, _) {
-                  if (items.isEmpty) {
-                    return const Center(
-                      child: Text(
-                        'Aún no has añadido prendas a tus favoritos.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    );
-                  }
+        child: ValueListenableBuilder<List<FavoriteItem>>(
+          valueListenable: favs.favoritesNotifier,
+          builder: (context, items, _) {
+            if (items.isEmpty) {
+              return const Center(
+                child: Text(
+                  'Aún no has añadido prendas a tus favoritos.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              );
+            }
 
-                  return ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: items.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final fav = items[index];
+            return ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final fav = items[index];
 
-                      final product = Product(
-                        name: fav.name,
-                        category: fav.category,
-                        price: fav.price,
-                        description: fav.description,
-                        sizes: fav.sizes,
-                        colors: fav.colors,
-                        imagePath: fav.imagePath,
-                      );
+                final product = Product(
+                  id: fav.id,
+                  name: fav.name,
+                  category: fav.category,
+                  price: fav.price,
+                  description: fav.description,
+                  sizes: fav.sizes,
+                  colors: fav.colors,
+                  imagePath: fav.imagePath,
+                );
 
-                      return _FavoriteItemCard(
-                        product: product,
-                        onRemove: () {
-                          FavoritesController.instance
-                              .removeFavoriteByName(fav.name);
-                        },
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
+                return _FavoriteItemCard(
+                  product: product,
+                  onRemove: () {
+                    FavoritesController.instance.removeFavoriteById(fav.id);
+                  },
+                );
+              },
+            );
+          },
         ),
       ),
     );
   }
 }
-
 
 class _FavoriteItemCard extends StatelessWidget {
   final Product product;
@@ -88,10 +79,7 @@ class _FavoriteItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final favs = FavoritesController.instance;
-    final isFavorite = favs.isFavorite(product.name);
-
-    return Material(                           // 👈 NUEVO: da superficie de Material
+    return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
@@ -101,19 +89,6 @@ class _FavoriteItemCard extends StatelessWidget {
             MaterialPageRoute(
               builder: (_) => ProductDetailPage(
                 product: product,
-                initialIsFavorite: isFavorite,
-                onFavoriteChanged: (value) {
-                  FavoritesController.instance.setFavorite(
-                    isFavoriteFlag: value,
-                    name: product.name,
-                    category: product.category,
-                    price: product.price,
-                    description: product.description,
-                    sizes: product.sizes,
-                    colors: product.colors,
-                    imagePath: product.imagePath,
-                  );
-                },
               ),
             ),
           );
